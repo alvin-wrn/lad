@@ -1,0 +1,16 @@
+#ifndef LAD_EXE_PATH
+#define LAD_EXE_PATH "bin/lad.exe"
+#endif
+#ifndef LAD_DLL64_PATH
+#define LAD_DLL64_PATH "bin/LadAsio64.dll"
+#endif
+#ifndef LAD_DLL32_PATH
+#define LAD_DLL32_PATH "bin/LadAsio32.dll"
+#endif
+
+101 ICON "src/ui/lad.ico"
+1   24   "src/installer/lad_setup.manifest"
+
+201 RCDATA LAD_EXE_PATH
+202 RCDATA LAD_DLL64_PATH
+203 RCDATA LAD_DLL32_PATH
