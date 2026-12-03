@@ -113,7 +113,7 @@ typedef struct LadGuiState {
     /* Inspector hitboxes */
     RECT r_insp_del, r_insp_mute, r_insp_excl, r_insp_tuner;
     RECT r_insp_vol_lo, r_insp_vol_sl, r_insp_vol_hi, r_insp_vol_val;
-    RECT r_insp_oct_on, r_insp_snap;
+    RECT r_insp_pitch_on, r_insp_snap;
     RECT r_insp_pitch_lo, r_insp_pitch_sl, r_insp_pitch_hi, r_insp_pitch_val;
     RECT r_insp_mix_sl;
 } LadGuiState;
@@ -1120,9 +1120,9 @@ static void paint_gui(HWND hwnd, LadGuiState* g) {
 
             /* Row 2: Pitch Toggle + Pitch Slider with Editable Limits, Ticks, Snap (S) & Manual Value */
             int ry2 = ry1 + 38;
-            g->r_insp_oct_on = (RECT){ ix, ry2, ix + 104, ry2 + 24 };
-            fill_round(hdc, g->r_insp_oct_on, nd->oct_enabled ? COL_MAGENTA : COL_CONTROL, 5);
-            draw_txt(hdc, g->r_insp_oct_on, nd->oct_enabled ? "PITCH: ON" : "PITCH: OFF", COL_TEXT, g->f_xs, DT_CENTER | DT_VCENTER);
+            g->r_insp_pitch_on = (RECT){ ix, ry2, ix + 104, ry2 + 24 };
+            fill_round(hdc, g->r_insp_pitch_on, nd->pitch_enabled ? COL_MAGENTA : COL_CONTROL, 5);
+            draw_txt(hdc, g->r_insp_pitch_on, nd->pitch_enabled ? "PITCH: ON" : "PITCH: OFF", COL_TEXT, g->f_xs, DT_CENTER | DT_VCENTER);
             check_info_tip(g, hdc, ix + 115, ry2 + 12, mpt, "Zero-latency polyphonic pitch shifter (0 samples algorithmic delay).");
 
             char plo[40], phi[40], pval[40];
@@ -1141,7 +1141,7 @@ static void paint_gui(HWND hwnd, LadGuiState* g) {
             draw_slider_with_ticks(hdc, g->r_insp_pitch_sl, nd->pitch_st, nd->pitch_lo, nd->pitch_hi, true, true);
             fill_round(hdc, g->r_insp_pitch_hi,  g->edit_mode == 3 ? COL_NODE_SEL : COL_CONTROL, 4);
             draw_txt(hdc, g->r_insp_pitch_hi, phi, COL_TEXT_SOFT, g->f_xs, DT_CENTER | DT_VCENTER);
-            fill_round(hdc, g->r_insp_snap, nd->oct_snap ? COL_MAGENTA : COL_CONTROL, 4);
+            fill_round(hdc, g->r_insp_snap, nd->pitch_snap ? COL_MAGENTA : COL_CONTROL, 4);
             draw_txt(hdc, g->r_insp_snap, "S", COL_TEXT, g->f_xs, DT_CENTER | DT_VCENTER);
             check_info_tip(g, hdc, insp.right - 130, ry2 + 12, mpt, "Snap slider to integer semitones (turn OFF for fine tuning like -0.40 st).");
             fill_round(hdc, g->r_insp_pitch_val, g->edit_mode == 1 ? COL_NODE_SEL : COL_CONTROL, 4);
@@ -1211,7 +1211,7 @@ static void apply_insp_slider(LadGuiState* g, int x) {
     if (norm > 1.0f) norm = 1.0f;
     float val = lo + norm * (hi - lo);
     if (g->drag_sl == 1) {
-        if (nd->oct_snap) {
+        if (nd->pitch_snap) {
             float nr = roundf(val);
             if (fabsf(val - nr) < 0.40f) val = nr;
         }
@@ -1659,8 +1659,8 @@ static LRESULT CALLBACK lad_wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
                 if (PtInRect(&g->r_insp_mute, pt))   { nd->muted = !nd->muted; st->seq++; lad_config_save(st); InvalidateRect(hwnd, NULL, FALSE); return 0; }
                 if (PtInRect(&g->r_insp_excl, pt))   { nd->exclusive = !nd->exclusive; st->io_restart_req = true; st->seq++; lad_config_save(st); sync_standalone_engine(g, true); InvalidateRect(hwnd, NULL, FALSE); return 0; }
                 if (PtInRect(&g->r_insp_tuner, pt))  { nd->tuner_on = !nd->tuner_on; st->seq++; lad_config_save(st); InvalidateRect(hwnd, NULL, FALSE); return 0; }
-                if (PtInRect(&g->r_insp_oct_on, pt)) { nd->oct_enabled = !nd->oct_enabled; st->seq++; lad_config_save(st); InvalidateRect(hwnd, NULL, FALSE); return 0; }
-                if (PtInRect(&g->r_insp_snap, pt))   { nd->oct_snap = !nd->oct_snap; st->seq++; lad_config_save(st); InvalidateRect(hwnd, NULL, FALSE); return 0; }
+                if (PtInRect(&g->r_insp_pitch_on, pt)) { nd->pitch_enabled = !nd->pitch_enabled; st->seq++; lad_config_save(st); InvalidateRect(hwnd, NULL, FALSE); return 0; }
+                if (PtInRect(&g->r_insp_snap, pt))     { nd->pitch_snap = !nd->pitch_snap; st->seq++; lad_config_save(st); InvalidateRect(hwnd, NULL, FALSE); return 0; }
                 if (PtInRect(&g->r_insp_pitch_val, pt)) { g->edit_mode = 1; g->edit_buf[0] = '\0'; InvalidateRect(hwnd, NULL, FALSE); return 0; }
                 if (PtInRect(&g->r_insp_pitch_lo, pt))  { g->edit_mode = 2; g->edit_buf[0] = '\0'; InvalidateRect(hwnd, NULL, FALSE); return 0; }
                 if (PtInRect(&g->r_insp_pitch_hi, pt))  { g->edit_mode = 3; g->edit_buf[0] = '\0'; InvalidateRect(hwnd, NULL, FALSE); return 0; }

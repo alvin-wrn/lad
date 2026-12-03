@@ -55,7 +55,7 @@ static inline void unit_csqrt(float uz, float vz, float* cr_out, float* ci_out) 
     }
 }
 
-struct LadOctaver {
+struct LadPitch {
     float    sr;
     float    semitones;
     float    snap_semitone;
@@ -99,7 +99,7 @@ struct LadOctaver {
     uint32_t samp_cnt;
 };
 
-static void op_init_bank(LadOctaver* st) {
+static void op_init_bank(LadPitch* st) {
     float sr = st->sr;
     const float f_min = 26.5f;
     float f_max = 0.42f * sr;
@@ -176,7 +176,7 @@ static void op_init_bank(LadOctaver* st) {
     st->dc_r          = expf(-2.0f * (float)M_PI * 15.0f / sr);
 }
 
-void lad_octaver_reset(LadOctaver* st) {
+void lad_pitch_reset(LadPitch* st) {
     if (!st) return;
 
     memset(st->c1_0, 0, sizeof(st->c1_0)); memset(st->c2_0, 0, sizeof(st->c2_0));
@@ -231,28 +231,28 @@ void lad_octaver_reset(LadOctaver* st) {
     st->dry_mix  = (fabsf(st->semitones) < 0.001f) ? 1.0f : 0.0f;
 }
 
-LadOctaver* lad_octaver_create(uint32_t sample_rate) {
-    LadOctaver* st = (LadOctaver*)calloc(1, sizeof(LadOctaver));
+LadPitch* lad_pitch_create(uint32_t sample_rate) {
+    LadPitch* st = (LadPitch*)calloc(1, sizeof(LadPitch));
     if (!st) return NULL;
     st->sr            = (sample_rate > 0) ? (float)sample_rate : 48000.0f;
     st->semitones     = 0.0f;
     st->snap_semitone = 1.0f;
     op_init_bank(st);
-    lad_octaver_reset(st);
+    lad_pitch_reset(st);
     return st;
 }
 
-void lad_octaver_destroy(LadOctaver* oct) {
+void lad_pitch_destroy(LadPitch* oct) {
     free(oct);
 }
 
-void lad_octaver_set_params(LadOctaver* oct, float semitones, bool snap_semitone) {
+void lad_pitch_set_params(LadPitch* oct, float semitones, bool snap_semitone) {
     if (!oct || !isfinite(semitones)) return;
     oct->semitones = semitones;
     oct->snap_semitone = snap_semitone ? 1.0f : 0.0f;
 }
 
-void lad_octaver_process(LadOctaver* st, const float* in, float* out, uint32_t num_frames) {
+void lad_pitch_process(LadPitch* st, const float* in, float* out, uint32_t num_frames) {
     if (!st || !in || !out) return;
 
     float pitch_st = st->semitones;

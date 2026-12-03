@@ -35,6 +35,7 @@ static const GUID kIID_IPersistFile_Sys= {0x0000010b,0x0000,0x0000,{0xC0,0x00,0x
 typedef struct SetupState {
     wchar_t dir[MAX_PATH];
     bool    uninstall_mode;
+    bool    is_update;
     bool    mk_desktop;
     bool    reg_asio;
     bool    installed;
@@ -189,7 +190,42 @@ static void create_shortcut(const wchar_t* lnk_path, const wchar_t* target_exe, 
     }
 }
 
+static bool file_exists_w(const wchar_t* p) {
+    DWORD a = GetFileAttributesW(p);
+    return (a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY));
+}
+
+static bool detect_existing_install(wchar_t* out_dir, size_t cap) {
+    HKEY hk = NULL;
+    if (RegOpenKeyExW(HKEY_LOCAL_MACHINE,
+                      L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\LightAudioDriver",
+                      0, KEY_READ | KEY_WOW64_64KEY, &hk) == ERROR_SUCCESS) {
+        wchar_t buf[MAX_PATH] = L"";
+        DWORD sz = sizeof(buf), tp = 0;
+        if (RegQueryValueExW(hk, L"InstallLocation", NULL, &tp, (BYTE*)buf, &sz) == ERROR_SUCCESS &&
+            (tp == REG_SZ || tp == REG_EXPAND_SZ) && buf[0]) {
+            wchar_t probe[MAX_PATH];
+            swprintf(probe, MAX_PATH, L"%ls\\lad.exe", buf);
+            if (file_exists_w(probe)) {
+                wcsncpy(out_dir, buf, cap - 1);
+                out_dir[cap - 1] = L'\0';
+                RegCloseKey(hk);
+                return true;
+            }
+        }
+        RegCloseKey(hk);
+    }
+    wchar_t probe[MAX_PATH];
+    swprintf(probe, MAX_PATH, L"%ls\\lad.exe", out_dir);
+    return file_exists_w(probe);
+}
+
 static void do_install(SetupState* s) {
+    HWND running = FindWindowW(L"RigbyLadGuiClass", NULL);
+    if (running) {
+        PostMessageW(running, WM_CLOSE, 0, 0);
+        Sleep(300);
+    }
     if (s->h_edit) GetWindowTextW(s->h_edit, s->dir, MAX_PATH);
     size_t len = wcslen(s->dir);
     while (len > 3 && (s->dir[len - 1] == L'\\' || s->dir[len - 1] == L'/')) {
@@ -355,8 +391,8 @@ static void paint_setup(HWND hwnd, SetupState* s) {
             draw_txt_w(hdc, s->r_btn_main, L"Close", COL_TEXT, s->f_bold, DT_CENTER | DT_VCENTER);
         }
     } else {
-        draw_txt_w(hdc, (RECT){ 28, 48, W - 28, 76 }, L"Install Light Audio Driver (LAD)", COL_TEXT, s->f_title, DT_LEFT | DT_VCENTER);
-        draw_txt_w(hdc, (RECT){ 28, 76, W - 28, 96 }, L"Includes lad.exe + 32-bit & 64-bit ASIO drivers.", COL_MUTED, s->f_sm, DT_LEFT | DT_VCENTER);
+        draw_txt_w(hdc, (RECT){ 28, 48, W - 28, 76 }, s->is_update ? L"Update Light Audio Driver (LAD)" : L"Install Light Audio Driver (LAD)", COL_TEXT, s->f_title, DT_LEFT | DT_VCENTER);
+        draw_txt_w(hdc, (RECT){ 28, 76, W - 28, 96 }, s->is_update ? L"Existing installation detected. Update to the latest version?" : L"Includes lad.exe + 32-bit & 64-bit ASIO drivers.", s->is_update ? COL_GREEN : COL_MUTED, s->f_sm, DT_LEFT | DT_VCENTER);
 
         draw_txt_w(hdc, (RECT){ 28, 114, W - 28, 134 }, L"Destination Folder", COL_SOFT, s->f_bold, DT_LEFT | DT_VCENTER);
         fill_round(hdc, (RECT){ 28, 138, W - 122, 168 }, COL_CARD, 6);
@@ -384,7 +420,7 @@ static void paint_setup(HWND hwnd, SetupState* s) {
             s->r_btn_main = (RECT){ W - 158, H - 56, W - 28, H - 20 };
             s->r_btn_sec  = (RECT){0,0,0,0};
             fill_round(hdc, s->r_btn_main, PtInRect(&s->r_btn_main, mpt) ? COL_MAG_HI : COL_MAG, 6);
-            draw_txt_w(hdc, s->r_btn_main, L"Install", COL_TEXT, s->f_bold, DT_CENTER | DT_VCENTER);
+            draw_txt_w(hdc, s->r_btn_main, s->is_update ? L"Update" : L"Install", COL_TEXT, s->f_bold, DT_CENTER | DT_VCENTER);
         } else {
             s->r_btn_main = (RECT){ W - 278, H - 56, W - 114, H - 20 };
             s->r_btn_sec  = (RECT){ W - 106, H - 56, W - 28,  H - 20 };
@@ -545,6 +581,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, LPWSTR lpCmdLine, int nSho
         wchar_t pf[MAX_PATH] = L"C:\\Program Files";
         SHGetFolderPathW(NULL, CSIDL_PROGRAM_FILES, NULL, 0, pf);
         swprintf(s.dir, MAX_PATH, L"%ls\\Light Audio Driver", pf);
+        s.is_update = detect_existing_install(s.dir, MAX_PATH);
     }
     s.mk_desktop = true;
     s.reg_asio   = true;

@@ -13,6 +13,19 @@
 static HMODULE g_hModule = NULL;
 static volatile LONG g_obj_count = 0;
 
+static uint64_t lad_qpc_now_ns(void) {
+    static uint64_t s_freq = 0;
+    if (s_freq == 0) {
+        LARGE_INTEGER f;
+        QueryPerformanceFrequency(&f);
+        s_freq = (f.QuadPart > 0) ? (uint64_t)f.QuadPart : 10000000ULL;
+    }
+    LARGE_INTEGER qpc;
+    QueryPerformanceCounter(&qpc);
+    uint64_t t = (uint64_t)qpc.QuadPart;
+    return (t / s_freq) * 1000000000ULL + ((t % s_freq) * 1000000000ULL) / s_freq;
+}
+
 static const GUID kCLSID_LadAsio = {
     0x7A4E9C21, 0x5B38, 0x4D92, { 0xA6, 0xF0, 0x81, 0xC3, 0xE5, 0x09, 0x4B, 0x12 }
 };
@@ -73,9 +86,7 @@ static void asio_host_bridge_cb(void* user_ctx,
     if (d->use_time_info && d->callbacks.bufferSwitchTimeInfo) {
         ASIOTime tm;
         memset(&tm, 0, sizeof(tm));
-        LARGE_INTEGER qpc;
-        QueryPerformanceCounter(&qpc);
-        uint64_t ns = (uint64_t)qpc.QuadPart * 100u;
+        uint64_t ns = lad_qpc_now_ns();
         tm.timeInfo.speed = 1.0;
         tm.timeInfo.systemTime.hi = (uint32_t)(ns >> 32);
         tm.timeInfo.systemTime.lo = (uint32_t)(ns & 0xFFFFFFFFu);
@@ -245,9 +256,7 @@ static ASIOError ASIO_METHOD lad_getSamplePosition(void* This, ASIOSamples* sPos
         sPos->lo = (uint32_t)(d->sample_pos & 0xFFFFFFFFu);
     }
     if (tStamp) {
-        LARGE_INTEGER qpc;
-        QueryPerformanceCounter(&qpc);
-        uint64_t ns = (uint64_t)qpc.QuadPart * 100u;
+        uint64_t ns = lad_qpc_now_ns();
         tStamp->hi = (uint32_t)(ns >> 32);
         tStamp->lo = (uint32_t)(ns & 0xFFFFFFFFu);
     }

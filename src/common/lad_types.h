@@ -39,8 +39,8 @@ typedef struct LadDeviceList {
 } LadDeviceList;
 
 typedef enum LadNodeKind {
-    LAD_NODE_INPUT          = 0, /* Physical WASAPI Capture (with built-in Octaver + Gain) */
-    LAD_NODE_LOOPBACK       = 1, /* WASAPI Loopback Capture (with built-in Octaver + Gain) */
+    LAD_NODE_INPUT          = 0, /* Physical WASAPI Capture (with built-in Pitch + Gain) */
+    LAD_NODE_LOOPBACK       = 1, /* WASAPI Loopback Capture (with built-in Pitch + Gain) */
     LAD_NODE_ASIO_TO_HOST   = 2, /* Feeds ASIO Input pair (ch 2*pair, 2*pair+1) to DAW/Guitar Rig */
     LAD_NODE_ASIO_FROM_HOST = 3, /* Receives ASIO Output pair from DAW/Guitar Rig */
     LAD_NODE_OUTPUT         = 4  /* Physical WASAPI Render Output */
@@ -61,12 +61,12 @@ typedef struct LadMapNode {
     bool        tuner_on;
     bool        muted;
 
-    /* Per-Input Zero-Latency Octaver */
-    bool        oct_enabled;
+    /* Per-Input Zero-Latency Pitch Shifter */
+    bool        pitch_enabled;
     float       pitch_st;      /* e.g. -0.4, -12.0, +12.0 */
     float       pitch_lo;      /* Editable min limit (default -48.0) */
     float       pitch_hi;      /* Editable max limit (default +48.0) */
-    bool        oct_snap;      /* Optional integer semitone snap */
+    bool        pitch_snap;    /* Optional integer semitone snap */
     float       dry_wet;       /* 0.0 .. 1.0 */
 } LadMapNode;
 

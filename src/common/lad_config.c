@@ -19,10 +19,10 @@ static void init_default_map(LadSharedState* st) {
     n0->x = 140.0f; n0->y = 50.0f;
     n0->volume = 1.0f; n0->vol_lo = 0.0f; n0->vol_hi = 2.0f;
     n0->tuner_on = true;
-    n0->oct_enabled = true;
+    n0->pitch_enabled = true;
     n0->pitch_st = -12.0f;
     n0->pitch_lo = -48.0f; n0->pitch_hi = 48.0f;
-    n0->oct_snap = false;
+    n0->pitch_snap = false;
     n0->dry_wet = 1.0f;
     if (devs.num_inputs > 0) {
         uint32_t def = 0;
@@ -189,11 +189,11 @@ void lad_config_load(LadSharedState* st) {
             else if (strcmp(k, "exclusive") == 0)   nd->exclusive = (atoi(v) != 0);
             else if (strcmp(k, "tuner_on") == 0)    nd->tuner_on = (atoi(v) != 0);
             else if (strcmp(k, "muted") == 0)       nd->muted = (atoi(v) != 0);
-            else if (strcmp(k, "oct_enabled") == 0) nd->oct_enabled = (atoi(v) != 0);
-            else if (strcmp(k, "pitch_st") == 0)    nd->pitch_st = (float)atof(v);
-            else if (strcmp(k, "pitch_lo") == 0)    nd->pitch_lo = (float)atof(v);
-            else if (strcmp(k, "pitch_hi") == 0)    nd->pitch_hi = (float)atof(v);
-            else if (strcmp(k, "oct_snap") == 0)    nd->oct_snap = (atoi(v) != 0);
+            else if (strcmp(k, "pitch_enabled") == 0 || strcmp(k, "oct_enabled") == 0) nd->pitch_enabled = (atoi(v) != 0);
+            else if (strcmp(k, "pitch_st") == 0)      nd->pitch_st = (float)atof(v);
+            else if (strcmp(k, "pitch_lo") == 0)      nd->pitch_lo = (float)atof(v);
+            else if (strcmp(k, "pitch_hi") == 0)      nd->pitch_hi = (float)atof(v);
+            else if (strcmp(k, "pitch_snap") == 0 || strcmp(k, "oct_snap") == 0)       nd->pitch_snap = (atoi(v) != 0);
             else if (strcmp(k, "dry_wet") == 0)     nd->dry_wet = (float)atof(v);
         } else if (cur_wire >= 0) {
             LadMapWire* wr = &st->wires[cur_wire];
@@ -237,9 +237,9 @@ void lad_config_save(const LadSharedState* st) {
         fprintf(f, "x=%.1f\ny=%.1f\n", nd->x, nd->y);
         fprintf(f, "volume=%.4f\nvol_lo=%.4f\nvol_hi=%.4f\n", nd->volume, nd->vol_lo, nd->vol_hi);
         fprintf(f, "exclusive=%d\ntuner_on=%d\nmuted=%d\n", nd->exclusive ? 1 : 0, nd->tuner_on ? 1 : 0, nd->muted ? 1 : 0);
-        fprintf(f, "oct_enabled=%d\npitch_st=%.4f\npitch_lo=%.4f\npitch_hi=%.4f\noct_snap=%d\ndry_wet=%.4f\n",
-                nd->oct_enabled ? 1 : 0, nd->pitch_st, nd->pitch_lo, nd->pitch_hi,
-                nd->oct_snap ? 1 : 0, nd->dry_wet);
+        fprintf(f, "pitch_enabled=%d\npitch_st=%.4f\npitch_lo=%.4f\npitch_hi=%.4f\npitch_snap=%d\ndry_wet=%.4f\n",
+                nd->pitch_enabled ? 1 : 0, nd->pitch_st, nd->pitch_lo, nd->pitch_hi,
+                nd->pitch_snap ? 1 : 0, nd->dry_wet);
     }
 
     for (int i = 0; i < LAD_MAP_MAX_WIRES; ++i) {

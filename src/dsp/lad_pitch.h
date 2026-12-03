@@ -1,16 +1,16 @@
-#ifndef LAD_OCTAVER_H
-#define LAD_OCTAVER_H
+#ifndef LAD_PITCH_H
+#define LAD_PITCH_H
 
 #include <stdint.h>
 #include <stdbool.h>
 
-typedef struct LadOctaver LadOctaver;
+typedef struct LadPitch LadPitch;
 
-LadOctaver* lad_octaver_create(uint32_t sample_rate);
-void        lad_octaver_destroy(LadOctaver* oct);
-void        lad_octaver_reset(LadOctaver* oct);
-void        lad_octaver_set_params(LadOctaver* oct, float semitones, bool snap_semitone);
-void        lad_octaver_process(LadOctaver* oct, const float* in, float* out, uint32_t frames);
+LadPitch*   lad_pitch_create(uint32_t sample_rate);
+void        lad_pitch_destroy(LadPitch* p);
+void        lad_pitch_reset(LadPitch* p);
+void        lad_pitch_set_params(LadPitch* p, float semitones, bool snap_semitone);
+void        lad_pitch_process(LadPitch* p, const float* in, float* out, uint32_t frames);
 
 /* Real-time zero-overhead chromatic tuner */
 typedef struct LadTuner {
@@ -28,4 +28,4 @@ typedef struct LadTuner {
 void lad_tuner_init(LadTuner* t, uint32_t sr);
 void lad_tuner_feed(LadTuner* t, const float* samples, uint32_t frames);
 
-#endif /* LAD_OCTAVER_H */
+#endif /* LAD_PITCH_H */

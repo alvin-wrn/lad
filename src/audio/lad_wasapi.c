@@ -270,10 +270,10 @@ typedef struct NodeIoRuntime {
     bool                 primed;
     double               phase;
 
-    LadOctaver*          oct;
+    LadPitch*            pitch;
     float                buf_l[MAX_BLK];
     float                buf_r[MAX_BLK];
-    float                oct_tmp[MAX_BLK];
+    float                pitch_tmp[MAX_BLK];
 } NodeIoRuntime;
 
 struct LadWasapiEngine {
@@ -359,7 +359,7 @@ static bool init_node_io(IMMDeviceEnumerator* pEnum, NodeIoRuntime* r, const Lad
         r->bits       = r->wfx->wBitsPerSample;
         r->is_float   = true;
         IAudioClient_GetService(r->ac, &kIID_IAudioCaptureClient, (void**)&r->cc);
-        r->oct = lad_octaver_create(req_sr);
+        r->pitch = lad_pitch_create(req_sr);
         IAudioClient_Start(r->ac);
         r->active = true;
         return true;
@@ -425,7 +425,7 @@ static bool init_node_io(IMMDeviceEnumerator* pEnum, NodeIoRuntime* r, const Lad
         }
     } else {
         IAudioClient_GetService(r->ac, &kIID_IAudioCaptureClient, (void**)&r->cc);
-        r->oct = lad_octaver_create(req_sr);
+        r->pitch = lad_pitch_create(req_sr);
     }
 
     IAudioClient_Start(r->ac);
@@ -439,7 +439,7 @@ static void close_node_io(NodeIoRuntime* r) {
     if (r->rc)  IAudioRenderClient_Release(r->rc);
     if (r->wfx) CoTaskMemFree(r->wfx);
     if (r->dev) IMMDevice_Release(r->dev);
-    if (r->oct) lad_octaver_destroy(r->oct);
+    if (r->pitch) lad_pitch_destroy(r->pitch);
     memset(r, 0, sizeof(*r));
 }
 
@@ -601,6 +601,12 @@ static DWORD WINAPI wasapi_thread_proc(LPVOID param) {
     e->shmem->actual_sr  = e->sr;
     e->shmem->actual_buf = req_buf;
 
+    LadMapNode snap_nodes[LAD_MAP_MAX_NODES];
+    LadMapWire snap_wires[LAD_MAP_MAX_WIRES];
+    memcpy(snap_nodes, e->shmem->nodes, sizeof(snap_nodes));
+    memcpy(snap_wires, e->shmem->wires, sizeof(snap_wires));
+    uint32_t snap_seq = e->shmem->seq;
+
     HANDLE waits[2] = { e->stop_evt, hRenEvt };
     while (e->running) {
         if (primary_out >= 0) {
@@ -631,12 +637,18 @@ static DWORD WINAPI wasapi_thread_proc(LPVOID param) {
 
         uint32_t step = req_buf;
         while (avail >= step && e->running) {
+            uint32_t cur_seq = e->shmem->seq;
+            if (cur_seq != snap_seq) {
+                memcpy(snap_nodes, e->shmem->nodes, sizeof(snap_nodes));
+                memcpy(snap_wires, e->shmem->wires, sizeof(snap_wires));
+                snap_seq = cur_seq;
+            }
             float in_pk = 0.0f;
             bool any_tuner = false;
 
-            /* 2) Pull + Gain + Tuner + Zero-Latency Octaver for every active Input / Loopback node */
+            /* 2) Pull + Gain + Tuner + Zero-Latency Pitch for every active Input / Loopback node */
             for (int n = 0; n < LAD_MAP_MAX_NODES; ++n) {
-                const LadMapNode* nd = &e->shmem->nodes[n];
+                const LadMapNode* nd = &snap_nodes[n];
                 NodeIoRuntime* r = &e->io[n];
                 if (!nd->used || !r->active) continue;
                 if (nd->kind != LAD_NODE_INPUT && nd->kind != LAD_NODE_LOOPBACK) continue;
@@ -658,15 +670,15 @@ static DWORD WINAPI wasapi_thread_proc(LPVOID param) {
                     e->shmem->tuner_hz    = e->tuner.hz;
                 }
 
-                if (r->oct && nd->oct_enabled && fabsf(nd->pitch_st) >= 0.001f) {
-                    lad_octaver_set_params(r->oct, nd->pitch_st, nd->oct_snap);
-                    lad_octaver_process(r->oct, r->buf_l, r->oct_tmp, step);
+                if (r->pitch && nd->pitch_enabled && fabsf(nd->pitch_st) >= 0.001f) {
+                    lad_pitch_set_params(r->pitch, nd->pitch_st, nd->pitch_snap);
+                    lad_pitch_process(r->pitch, r->buf_l, r->pitch_tmp, step);
                     float wet = nd->dry_wet;
                     if (wet < 0.0f) wet = 0.0f;
                     if (wet > 1.0f) wet = 1.0f;
                     float dry = 1.0f - wet;
                     for (uint32_t i = 0; i < step; ++i) {
-                        float m = dry * r->buf_l[i] + wet * r->oct_tmp[i];
+                        float m = dry * r->buf_l[i] + wet * r->pitch_tmp[i];
                         r->buf_l[i] = m;
                         r->buf_r[i] = m;
                     }
@@ -681,7 +693,7 @@ static DWORD WINAPI wasapi_thread_proc(LPVOID param) {
                 memset(e->asio_out_buf[c], 0, step * sizeof(float));
             }
             for (int n = 0; n < LAD_MAP_MAX_NODES; ++n) {
-                if (e->shmem->nodes[n].used && e->shmem->nodes[n].kind == LAD_NODE_OUTPUT) {
+                if (snap_nodes[n].used && snap_nodes[n].kind == LAD_NODE_OUTPUT) {
                     memset(e->io[n].buf_l, 0, step * sizeof(float));
                     memset(e->io[n].buf_r, 0, step * sizeof(float));
                 }
@@ -689,11 +701,11 @@ static DWORD WINAPI wasapi_thread_proc(LPVOID param) {
 
             /* 4) Route Input/Loopback wires -> ASIO To Host */
             for (int w = 0; w < LAD_MAP_MAX_WIRES; ++w) {
-                const LadMapWire* wr = &e->shmem->wires[w];
+                const LadMapWire* wr = &snap_wires[w];
                 if (!wr->used || wr->src_node < 0 || wr->src_node >= LAD_MAP_MAX_NODES ||
                     wr->dst_node < 0 || wr->dst_node >= LAD_MAP_MAX_NODES) continue;
-                const LadMapNode* sn = &e->shmem->nodes[wr->src_node];
-                const LadMapNode* dn = &e->shmem->nodes[wr->dst_node];
+                const LadMapNode* sn = &snap_nodes[wr->src_node];
+                const LadMapNode* dn = &snap_nodes[wr->dst_node];
                 if (!sn->used || !dn->used) continue;
                 if ((sn->kind == LAD_NODE_INPUT || sn->kind == LAD_NODE_LOOPBACK) &&
                     dn->kind == LAD_NODE_ASIO_TO_HOST) {
@@ -724,11 +736,11 @@ static DWORD WINAPI wasapi_thread_proc(LPVOID param) {
 
             /* 6) Route Input/Loopback/ASIO_FROM_HOST wires -> Physical Outputs */
             for (int w = 0; w < LAD_MAP_MAX_WIRES; ++w) {
-                const LadMapWire* wr = &e->shmem->wires[w];
+                const LadMapWire* wr = &snap_wires[w];
                 if (!wr->used || wr->src_node < 0 || wr->src_node >= LAD_MAP_MAX_NODES ||
                     wr->dst_node < 0 || wr->dst_node >= LAD_MAP_MAX_NODES) continue;
-                const LadMapNode* sn = &e->shmem->nodes[wr->src_node];
-                const LadMapNode* dn = &e->shmem->nodes[wr->dst_node];
+                const LadMapNode* sn = &snap_nodes[wr->src_node];
+                const LadMapNode* dn = &snap_nodes[wr->dst_node];
                 if (!sn->used || !dn->used || dn->kind != LAD_NODE_OUTPUT) continue;
 
                 const float* src = NULL;
@@ -810,7 +822,9 @@ void lad_wasapi_stop(LadWasapiEngine* eng) {
     eng->running = false;
     if (eng->stop_evt) SetEvent(eng->stop_evt);
     if (eng->thread) {
-        WaitForSingleObject(eng->thread, 2000);
+        if (WaitForSingleObject(eng->thread, 5000) != WAIT_OBJECT_0) {
+            return;
+        }
         CloseHandle(eng->thread);
     }
     if (eng->stop_evt) CloseHandle(eng->stop_evt);
