@@ -7,8 +7,8 @@
 
 #define LAD_APP_NAME        "Light Audio Driver (LAD)"
 #define LAD_ASIO_NAME       "Light Audio Driver"
-#define LAD_SHMEM_NAME      L"Local\\RigbyLadSharedMem_v3"
-#define LAD_SHMEM_VERSION   3u
+#define LAD_SHMEM_NAME      L"Local\\RigbyLadSharedMem_v4"
+#define LAD_SHMEM_VERSION   4u
 #define LAD_MAX_DEVICES     32
 #define LAD_MAX_STR         128
 
@@ -60,6 +60,7 @@ typedef struct LadMapNode {
     float       vol_lo, vol_hi;
     bool        exclusive;
     bool        tuner_on;
+    bool        normalize_on;
     bool        muted;
 
     /* Per-Input Zero-Latency Pitch Shifter */

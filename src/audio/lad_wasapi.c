@@ -4,6 +4,7 @@
 
 #include "audio/lad_wasapi.h"
 #include "dsp/lad_pitch.h"
+#include "dsp/lad_norm.h"
 
 #include <windows.h>
 #include <mmdeviceapi.h>
@@ -271,6 +272,7 @@ typedef struct NodeIoRuntime {
     double               phase;
 
     LadPitch*            pitch;
+    LadInputNormState    norm;
     float                buf_l[MAX_BLK];
     float                buf_r[MAX_BLK];
     float                pitch_tmp[MAX_BLK];
@@ -322,6 +324,7 @@ static bool init_node_io(IMMDeviceEnumerator* pEnum, NodeIoRuntime* r, const Lad
                          uint32_t req_sr, uint32_t req_buf, HANDLE ren_evt) {
     memset(r, 0, sizeof(*r));
     r->kind = nd->kind;
+    lad_norm_reset(&r->norm);
     if (nd->kind == LAD_NODE_ASIO_TO_HOST || nd->kind == LAD_NODE_ASIO_FROM_HOST) return true;
 
     bool is_out = (nd->kind == LAD_NODE_OUTPUT);
@@ -654,6 +657,11 @@ static DWORD WINAPI wasapi_thread_proc(LPVOID param) {
                 if (nd->kind != LAD_NODE_INPUT && nd->kind != LAD_NODE_LOOPBACK) continue;
 
                 pull_node_resampled(r, e->sr, step);
+                if (nd->normalize_on && !nd->muted) {
+                    lad_norm_process(&r->norm, r->buf_l, r->buf_r, step, e->sr);
+                } else {
+                    lad_norm_reset(&r->norm);
+                }
                 float g = nd->muted ? 0.0f : nd->volume;
                 for (uint32_t i = 0; i < step; ++i) {
                     r->buf_l[i] *= g;

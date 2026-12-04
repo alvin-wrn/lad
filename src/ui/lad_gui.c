@@ -111,7 +111,7 @@ typedef struct LadGuiState {
     RECT r_out_pin[LAD_MAP_MAX_NODES][2];
 
     /* Inspector hitboxes */
-    RECT r_insp_del, r_insp_mute, r_insp_excl, r_insp_tuner;
+    RECT r_insp_del, r_insp_mute, r_insp_excl, r_insp_tuner, r_insp_norm;
     RECT r_insp_vol_lo, r_insp_vol_sl, r_insp_vol_hi, r_insp_vol_val;
     RECT r_insp_pitch_on, r_insp_snap;
     RECT r_insp_pitch_lo, r_insp_pitch_sl, r_insp_pitch_hi, r_insp_pitch_val;
@@ -973,6 +973,10 @@ static void paint_gui(HWND hwnd, LadGuiState* g) {
             RECT mr = { b.left + 10, b.bottom - 18, b.right - 10, b.bottom - 4 };
             fill_round(hdc, mr, COL_RED, 4);
             draw_txt(hdc, mr, "MUTE", COL_TEXT, g->f_xs, DT_CENTER | DT_VCENTER);
+        } else if ((nd->kind == LAD_NODE_INPUT || nd->kind == LAD_NODE_LOOPBACK) && nd->normalize_on) {
+            RECT nr = { b.left + 10, b.bottom - 18, b.right - 10, b.bottom - 4 };
+            fill_round(hdc, nr, COL_MAGENTA, 4);
+            draw_txt(hdc, nr, "NORM", COL_TEXT, g->f_xs, DT_CENTER | DT_VCENTER);
         }
 
         draw_txt(hdc, (RECT){ b.left - 34, b.bottom + 4, b.right + 34, b.bottom + 22 }, nd->name,
@@ -1072,11 +1076,15 @@ static void paint_gui(HWND hwnd, LadGuiState* g) {
     RECT insp = { map_x, g->r_map_vp.bottom, W, H };
     fill_rect_solid(hdc, insp, COL_CARD);
 
-    memset(&g->r_insp_del, 0, sizeof(RECT) * 15);
+    memset(&g->r_insp_del, 0, (size_t)((const char*)(&g->r_insp_mix_sl + 1) - (const char*)&g->r_insp_del));
     if (g->sel_node >= 0 && g->sel_node < LAD_MAP_MAX_NODES && st->nodes[g->sel_node].used) {
         LadMapNode* nd = &st->nodes[g->sel_node];
         int ix = insp.left + 16, iy = insp.top + 12;
-        draw_txt(hdc, (RECT){ ix, iy, ix + 340, iy + 24 }, nd->name, COL_TEXT, g->f_bold, DT_LEFT | DT_VCENTER);
+        bool is_in_node = (nd->kind == LAD_NODE_INPUT || nd->kind == LAD_NODE_LOOPBACK);
+        int title_r = is_in_node ? (insp.right - 610) : (ix + 340);
+        if (title_r > ix + 340) title_r = ix + 340;
+        if (title_r < ix + 90)  title_r = ix + 90;
+        draw_txt(hdc, (RECT){ ix, iy, title_r, iy + 24 }, nd->name, COL_TEXT, g->f_bold, DT_LEFT | DT_VCENTER);
 
         g->r_insp_del = (RECT){ insp.right - 98, iy, insp.right - 16, iy + 24 };
         fill_round(hdc, g->r_insp_del, PtInRect(&g->r_insp_del, mpt) ? COL_RED : RGB(68, 22, 28), 5);
@@ -1094,6 +1102,11 @@ static void paint_gui(HWND hwnd, LadGuiState* g) {
         }
 
         if (nd->kind == LAD_NODE_INPUT || nd->kind == LAD_NODE_LOOPBACK) {
+            g->r_insp_norm = (RECT){ insp.right - 600, iy, insp.right - 484, iy + 24 };
+            fill_round(hdc, g->r_insp_norm, nd->normalize_on ? COL_MAGENTA : (PtInRect(&g->r_insp_norm, mpt) ? COL_HOVER : COL_CONTROL), 5);
+            draw_txt(hdc, g->r_insp_norm, nd->normalize_on ? "Normalize: ON" : "Normalize: OFF", COL_TEXT, g->f_xs, DT_CENTER | DT_VCENTER);
+            check_info_tip(g, hdc, insp.right - 470, iy + 12, mpt, "Zero-latency input level normalization (~ -3 dBFS nominal) with noise-floor guard.");
+
             g->r_insp_tuner = (RECT){ insp.right - 456, iy, insp.right - 360, iy + 24 };
             fill_round(hdc, g->r_insp_tuner, nd->tuner_on ? COL_MAGENTA : (PtInRect(&g->r_insp_tuner, mpt) ? COL_HOVER : COL_CONTROL), 5);
             draw_txt(hdc, g->r_insp_tuner, nd->tuner_on ? "Tuner: ON" : "Tuner: OFF", COL_TEXT, g->f_xs, DT_CENTER | DT_VCENTER);
@@ -1705,6 +1718,7 @@ static LRESULT CALLBACK lad_wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
                 if (PtInRect(&g->r_insp_mute, pt))   { nd->muted = !nd->muted; st->seq++; lad_config_save(st); InvalidateRect(hwnd, NULL, FALSE); return 0; }
                 if (PtInRect(&g->r_insp_excl, pt))   { nd->exclusive = !nd->exclusive; st->io_restart_req = true; st->seq++; lad_config_save(st); sync_standalone_engine(g, true); InvalidateRect(hwnd, NULL, FALSE); return 0; }
                 if (PtInRect(&g->r_insp_tuner, pt))  { nd->tuner_on = !nd->tuner_on; st->seq++; lad_config_save(st); InvalidateRect(hwnd, NULL, FALSE); return 0; }
+                if (PtInRect(&g->r_insp_norm, pt))   { nd->normalize_on = !nd->normalize_on; st->seq++; lad_config_save(st); InvalidateRect(hwnd, NULL, FALSE); return 0; }
                 if (PtInRect(&g->r_insp_pitch_on, pt)) { nd->pitch_enabled = !nd->pitch_enabled; st->seq++; lad_config_save(st); InvalidateRect(hwnd, NULL, FALSE); return 0; }
                 if (PtInRect(&g->r_insp_snap, pt))     { nd->pitch_snap = !nd->pitch_snap; st->seq++; lad_config_save(st); InvalidateRect(hwnd, NULL, FALSE); return 0; }
                 if (PtInRect(&g->r_insp_pitch_val, pt)) { g->edit_mode = 1; g->edit_buf[0] = '\0'; InvalidateRect(hwnd, NULL, FALSE); return 0; }
