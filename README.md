@@ -72,9 +72,23 @@ This makes it particularly useful when working with standalone audio application
 
 LAD is completely free and requires no subscription or additional software.
 
-[![Download LAD](https://img.shields.io/badge/Download-LAD%20Installer-BD0A58?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/alvin-wrn/lad/raw/main/bin/lad-setup.exe)
+[![Download LAD](https://img.shields.io/badge/Download-LAD%20Installer%20(Stable)-BD0A58?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/alvin-wrn/lad/raw/main/bin/lad-setup.exe)
 
-Alternatively, browse the [bin directory](https://github.com/alvin-wrn/lad/tree/main/bin) to access the installer.
+Alternatively, browse the [bin directory](https://github.com/alvin-wrn/lad/tree/main/bin) or the [Releases page](https://github.com/alvin-wrn/lad/releases) to access the latest stable release (`v1.0.0`).
+
+### Development & Beta builds
+
+An experimental **Beta** branch (`feat/midi-quantizer`) is actively in development alongside this stable `main` release. It introduces early work-in-progress implementations of:
+
+- Real-time polyphonic Audio-to-MIDI quantization (`.mid` export via `MIDI REC` + native 32-bit/64-bit Virtual MIDI port `Light Audio Driver MIDI` via `MIDI LIVE`).
+- Configurable noise & string-squeak filter (`MIDI Filter`).
+- Individual virtual wire muting (`Mute Wire` / key `M`).
+
+> [!NOTE]
+> The `feat/midi-quantizer` builds are **early experimental betas** and are not recommended for production use yet. The `main` branch and `v1.0.0` release remain the primary stable version of LAD.
+
+- **Beta Source Branch:** [`feat/midi-quantizer`](https://github.com/alvin-wrn/lad/tree/feat/midi-quantizer)
+- **Beta Pre-release:** [`v2.0.0-beta.1` (Pre-release)](https://github.com/alvin-wrn/lad/releases/tag/v2.0.0-beta.1)
 
 ## Installation
 
