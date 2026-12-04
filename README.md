@@ -2,61 +2,288 @@
 
 **Lightweight by design. Flexible by nature.**
 
-Light Audio Driver is a free, ultra-lightweight ASIO driver for Windows, written entirely in pure C with no external dependencies.
+![Platform](https://img.shields.io/badge/Platform-Windows-555555?style=flat-square)
+![ASIO](https://img.shields.io/badge/ASIO-x86%20%7C%20x64-BD0A58?style=flat-square)
+![Language](https://img.shields.io/badge/Language-Pure%20C99-00599C?style=flat-square)
+![Dependencies](https://img.shields.io/badge/External%20Dependencies-Zero-2EA043?style=flat-square)
+![License](https://img.shields.io/badge/License-MIT-2EA043?style=flat-square)
+![Price](https://img.shields.io/badge/Price-Free-BD0A58?style=flat-square)
 
-Designed for musicians, producers, and audio enthusiasts, LAD combines efficient audio processing, flexible signal routing, and a custom real-time pitch-shifting algorithm into a single, minimal application.
+Light Audio Driver (LAD) is a free, ultra-lightweight ASIO driver for Windows, written entirely in pure C99.
 
-## Key Features
+It combines a native WASAPI audio engine, flexible node-based audio routing, and a custom real-time pitch-shifting algorithm into a single minimal application.
 
-### Lightweight and dependency-free
+Designed for musicians, producers, and audio enthusiasts who want greater control over their audio without unnecessary complexity or resource consumption.
 
-- Written entirely in pure C.
-- No external dependencies.
-- Designed for minimal resource consumption.
-- Focused on performance and responsiveness.
-- Clean, minimalistic user interface.
+**Your audio. Your routing. Your rules.**
 
-### Near-zero-latency pitch shifting
+## Features
 
-LAD features a custom pitch-shifting algorithm designed specifically for real-time audio processing.
+### Lightweight by design
 
-Rather than relying on conventional pitch-shifting techniques, its implementation was developed through experimentation with musical notes, their octaves, and extrapolation from the resulting observations.
+- Written entirely in pure C99.
+- No external runtime dependencies.
+- Native Windows graphical interface.
+- Native WASAPI audio processing.
+- ASIO support for both 32-bit and 64-bit applications.
+- Designed for low resource consumption.
+- All-in-one installer and uninstaller.
 
-The goal is to preserve the natural character of an instrument while avoiding the bubbling, warbling, and artificial-sounding artifacts commonly associated with low-latency pitch shifters.
+### Flexible node-based audio routing
 
-Because pitch shifting is integrated directly into the driver's audio processing, it does not require VST plugins or additional host software.
+LAD replaces rigid audio routing configurations with an interactive visual node editor.
 
-This makes it possible, for example, to make an electric guitar sound remarkably close to a bass guitar, even when using applications without VST hosting capabilities, such as Guitar Rig 5 in standalone mode.
+Connect audio sources and destinations freely through virtual cables, distribute signals across multiple destinations, and combine multiple signals into a single output.
 
-### Node-based audio routing
+Available node types include:
 
-Unlike traditional, rigid audio routing configurations, LAD provides an interactive node-based interface that allows users to freely connect audio sources and destinations.
+- Physical audio inputs.
+- Physical audio outputs.
+- Device and system audio loopbacks.
+- ASIO input buses.
+- ASIO output buses.
 
-Available routing elements include:
+The routing system allows you to build custom monitoring and processing configurations without relying on additional virtual mixers or complicated external setups.
 
-- Audio inputs
-- Audio outputs
-- System and device loopbacks
-- ASIO input buses
-- ASIO output buses
+### Real-time pitch shifting
 
-Signals can be distributed across multiple destinations, and multiple signals can be routed to the same output.
+LAD features a custom pitch-shifting engine designed specifically for low-latency instrumental performance.
 
-### Practical use cases
+Unlike conventional window-based pitch-shifting techniques, its DSP engine uses a filterbank-based phase-transformation approach developed through experimentation with musical notes and their octave relationships.
 
-- Listen to backing tracks without sending them into your ASIO application.
-- Monitor clean and processed instrument signals simultaneously through the same output.
-- Route system audio independently from your instrument processing.
-- Apply real-time pitch shifting without relying on VST support.
-- Build customized audio monitoring configurations through virtual cabling.
+The algorithm is designed to preserve the natural character of the original instrument while minimizing the bubbling, warbling, and other audible artifacts commonly associated with real-time pitch shifting.
 
-All within a single lightweight driver.
+Pitch shifting is integrated directly into the audio engine, removing the need for VST plugins or additional host software.
+
+This makes it particularly useful when working with standalone audio applications that do not support external plugins.
+
+### Integrated audio tools
+
+- Real-time pitch shifting.
+- Signal gain adjustment.
+- Dry/Wet mixing for pitch processing.
+- Integrated instrument tuning.
+- Direct instrument monitoring.
+- Audio signal mixing and distribution.
+
+## Download
+
+LAD is completely free and requires no subscription or additional software.
+
+[![Download LAD](https://img.shields.io/badge/Download-LAD%20Installer-BD0A58?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/alvin-wrn/lad/raw/main/bin/lad-setup.exe)
+
+Alternatively, browse the [bin directory](https://github.com/alvin-wrn/lad/tree/main/bin) to access the installer.
+
+## Installation
+
+1. Download `lad-setup.exe`.
+2. Run the installer.
+3. Complete the installation process.
+4. Open your preferred ASIO-compatible application.
+5. Select Light Audio Driver as your ASIO driver.
+6. Open LAD's control panel and configure your audio routing.
+
+Both 32-bit and 64-bit ASIO driver implementations are included in the installer.
+
+## Getting started
+
+### Basic instrument processing
+
+A typical guitar processing configuration looks like this:
+
+    Guitar Input
+         |
+         v
+    To App (ASIO)
+         |
+         v
+    Guitar Rig / DAW
+         |
+         v
+    From App (ASIO)
+         |
+         v
+    Headphones / Speakers
+
+This configuration sends your instrument to your audio application and routes the processed signal back to your physical audio output.
+
+### Playing along with backing tracks
+
+LAD allows you to monitor system audio independently from your ASIO application.
+
+    Guitar Input --> ASIO Application --+
+                                        |
+    System Audio Loopback --------------+
+                                        |
+                                        v
+                                    Headphones
+
+Your backing track can be heard alongside your processed instrument without being sent into the ASIO input bus.
+
+### Clean and processed monitoring
+
+A single input can be routed to multiple destinations simultaneously.
+
+    Guitar Input ---------> ASIO Application --+
+         |                                      |
+         +--------------------------------------+
+                                                |
+                                                v
+                                            Headphones
+
+This allows you to listen to both the original instrument and the processed signal through the same physical output.
+
+### Guitar-to-bass transformation
+
+Enable the integrated pitch shifter and transpose your guitar down by one octave before sending it to your audio application.
+
+    Guitar Input
+         |
+         v
+    Pitch Shift (-12 semitones)
+         |
+         v
+    ASIO Application
+         |
+         v
+    Audio Output
+
+Because pitch processing occurs inside LAD, your audio application does not need to support VST plugins.
+
+This was one of the original motivations behind the project.
+
+## The DSP engine
+
+The custom pitch-shifting algorithm combines:
+
+- Logarithmically distributed frequency bands.
+- Cascaded state-variable filters.
+- Subband frequency and amplitude estimation.
+- Complex-domain phase transformations.
+- Specialized octave transformation paths.
+- Incremental phase rotation for general pitch ratios.
+- Adaptive smoothing and gain control.
+- Optimized mathematical approximations.
+
+The engine processes audio continuously without relying on large FFT analysis windows.
+
+Its primary objective is to deliver natural-sounding pitch transformations with the responsiveness required for real-time musical performance.
+
+### A note on latency
+
+LAD's pitch-shifting engine is designed to minimize algorithmic latency.
+
+Actual end-to-end latency depends on several factors, including:
+
+- ASIO buffer size.
+- Sample rate.
+- WASAPI buffering.
+- Audio hardware.
+- Application processing.
+- Frequency-dependent filter response.
+
+The ASIO buffer duration should not be interpreted as a measurement of total round-trip latency.
+
+## Suggested use cases
+
+- Real-time guitar and bass processing.
+- Virtual guitar-to-bass transformation.
+- Alternative instrumental tunings.
+- Playing along with backing tracks.
+- Parallel clean and processed monitoring.
+- Custom audio routing configurations.
+- Multiple audio input and output devices.
+- Audio production and experimentation.
+- Standalone instrument processing applications.
+
+## Building from source
+
+### Requirements
+
+- Windows.
+- GCC with support for both x86 and x64 Windows targets.
+- Windows resource compiler (`windres`).
+- A compatible MinGW-w64 toolchain.
+
+Clone the repository:
+
+    git clone https://github.com/alvin-wrn/lad.git
+    cd lad
+
+Run:
+
+    build.bat
+
+The build script compiles:
+
+- The 64-bit ASIO driver.
+- The 32-bit ASIO driver.
+- The native LAD application.
+- The all-in-one installer and uninstaller.
+
+The final installer will be generated at:
+
+    bin/lad-setup.exe
+
+The project uses native Windows system libraries without requiring external application or audio-processing frameworks.
+
+## Project structure
+
+    lad/
+    ├── bin/
+    │   └── lad-setup.exe
+    ├── src/
+    │   ├── app/          # Main application
+    │   ├── asio/         # ASIO driver implementation
+    │   ├── audio/        # WASAPI audio engine
+    │   ├── common/       # Configuration and shared state
+    │   ├── dsp/          # Digital signal processing
+    │   ├── installer/    # Installer and uninstaller
+    │   └── ui/           # Native graphical interface
+    ├── build.bat
+    ├── LICENSE
+    └── README.md
+
+## Related projects
+
+### LAD Pitch
+
+The custom pitch-shifting engine originally developed for Light Audio Driver is also available as an independent VST3 plugin.
+
+LAD Pitch brings the same DSP philosophy into a dedicated plugin featuring stereo processing, flexible pitch controls, and native DAW integration.
+
+You can use LAD Pitch independently of Light Audio Driver, with your preferred audio interface and ASIO driver.
+
+[![LAD Pitch](https://img.shields.io/badge/Explore-LAD%20Pitch-BD0A58?style=for-the-badge&logo=github&logoColor=white)](https://github.com/alvin-wrn/lad_pitch)
 
 ## Why was LAD created?
 
-LAD originally started as a solution to a personal problem: I wanted to use my guitar as a bass through Guitar Rig 5 without relying on external pitch-shifting plugins or complicated audio setups.
+LAD originally started as a solution to a personal problem: I wanted to make my guitar sound like a bass while using Guitar Rig 5, without relying on external pitch-shifting plugins or complicated audio configurations.
 
-What began as a personal tool gradually evolved into a more flexible audio driver that I decided to share with the community.
+I wanted something responsive, natural-sounding, lightweight, and flexible enough to adapt to my own needs.
+
+What began as a personal tool gradually evolved into a more capable audio driver that I decided to share with the community.
+
+Although music is no longer something I pursue professionally, it remains something I genuinely enjoy. Developing these tools allows me to combine my passion for music and technology while creating something that may also be useful to others.
+
+## Feedback
+
+Feedback, suggestions, bug reports, and compatibility reports are always welcome.
+
+When reporting an issue, please include the following information whenever possible:
+
+- Windows version.
+- Audio application and version.
+- Audio input and output devices.
+- Sample rate and buffer size.
+- Audio routing configuration.
+- Description of the issue.
+
+[Report an issue](https://github.com/alvin-wrn/lad/issues)
+
+## License
+
+Light Audio Driver is released under the [MIT License](LICENSE).
 
 ## Free for everyone
 
@@ -66,8 +293,10 @@ There are no paid features, premium editions, or Patreon-exclusive versions.
 
 If you find this project useful and would like to support its continued development, you can voluntarily support me on Patreon.
 
-Support is always appreciated, but never required.
+Every gesture of support is genuinely appreciated. ♡
 
 [![Support me on Patreon](https://img.shields.io/badge/Support%20me%20on-Patreon-BD0A58?style=for-the-badge&logo=patreon&logoColor=white)](https://www.patreon.com/c/alvin_wrn)
+
+---
 
 **Made out of passion. Shared with everyone. Supported by those who want to.**
