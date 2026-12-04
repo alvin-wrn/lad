@@ -532,10 +532,10 @@ static void pull_node_resampled(NodeIoRuntime* r, uint32_t target_sr, uint32_t o
         return;
     }
     uint32_t wp = r->wp;
-    uint32_t avail = wp - r->rp;
+    int32_t avail_s = (int32_t)(wp - r->rp);
     uint32_t pad = out_frames + (r->is_loopback ? 960u : 640u);
     if (!r->primed) {
-        if (avail < pad) {
+        if (avail_s < (int32_t)pad) {
             memset(r->buf_l, 0, out_frames * sizeof(float));
             memset(r->buf_r, 0, out_frames * sizeof(float));
             return;
@@ -544,8 +544,16 @@ static void pull_node_resampled(NodeIoRuntime* r, uint32_t target_sr, uint32_t o
         r->phase = 0.0;
         r->primed = true;
     }
-    avail = wp - r->rp;
-    if (avail > out_frames + 3200u) {
+    avail_s = (int32_t)(wp - r->rp);
+    if (avail_s < 2) {
+        r->rp = wp;
+        r->phase = 0.0;
+        r->primed = false;
+        memset(r->buf_l, 0, out_frames * sizeof(float));
+        memset(r->buf_r, 0, out_frames * sizeof(float));
+        return;
+    }
+    if ((uint32_t)avail_s > out_frames + 3200u) {
         r->rp = wp - (out_frames + 960u);
         r->phase = 0.0;
     }
@@ -557,21 +565,25 @@ static void pull_node_resampled(NodeIoRuntime* r, uint32_t target_sr, uint32_t o
         uint32_t adv = (uint32_t)ph;
         ph -= (double)adv;
         rp += adv;
-        if ((wp - rp) < 2u) {
-            r->buf_l[i] = 0.0f;
-            r->buf_r[i] = 0.0f;
-            if (r->is_loopback) r->primed = false;
-        } else {
-            float f = (float)ph;
-            uint32_t i0 = rp & RING_MASK;
-            uint32_t i1 = (rp + 1u) & RING_MASK;
-            r->buf_l[i] = r->ring_l[i0] + f * (r->ring_l[i1] - r->ring_l[i0]);
-            r->buf_r[i] = r->ring_r[i0] + f * (r->ring_r[i1] - r->ring_r[i0]);
+        if ((int32_t)(wp - rp) < 2) {
+            memset(&r->buf_l[i], 0, (out_frames - i) * sizeof(float));
+            memset(&r->buf_r[i], 0, (out_frames - i) * sizeof(float));
+            r->rp = wp;
+            r->phase = 0.0;
+            r->primed = false;
+            return;
         }
+        float f = (float)ph;
+        uint32_t i0 = rp & RING_MASK;
+        uint32_t i1 = (rp + 1u) & RING_MASK;
+        r->buf_l[i] = r->ring_l[i0] + f * (r->ring_l[i1] - r->ring_l[i0]);
+        r->buf_r[i] = r->ring_r[i0] + f * (r->ring_r[i1] - r->ring_r[i0]);
         ph += ratio;
     }
     uint32_t fin = (uint32_t)ph;
-    r->rp = rp + fin;
+    rp += fin;
+    if ((int32_t)(wp - rp) < 0) rp = wp;
+    r->rp = rp;
     r->phase = ph - (double)fin;
 }
 
@@ -640,6 +652,11 @@ static DWORD WINAPI wasapi_thread_proc(LPVOID param) {
 
         uint32_t step = req_buf;
         while (avail >= step && e->running) {
+            for (int n = 0; n < LAD_MAP_MAX_NODES; ++n) {
+                if (e->io[n].active && (e->io[n].kind == LAD_NODE_INPUT || e->io[n].kind == LAD_NODE_LOOPBACK)) {
+                    drain_node_capture(&e->io[n]);
+                }
+            }
             uint32_t cur_seq = e->shmem->seq;
             if (cur_seq != snap_seq) {
                 memcpy(snap_nodes, e->shmem->nodes, sizeof(snap_nodes));

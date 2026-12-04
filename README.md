@@ -75,7 +75,7 @@ LAD is completely free and requires no subscription or additional software.
 
 [![Download LAD](https://img.shields.io/badge/Download-LAD%20Installer%20(Stable)-BD0A58?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/alvin-wrn/lad/raw/main/bin/lad-setup.exe)
 
-Alternatively, browse the [bin directory](https://github.com/alvin-wrn/lad/tree/main/bin) or the [Releases page](https://github.com/alvin-wrn/lad/releases/latest) to access the latest stable release (`v1.2.0`).
+Alternatively, browse the [bin directory](https://github.com/alvin-wrn/lad/tree/main/bin) or the [Releases page](https://github.com/alvin-wrn/lad/releases/latest) to access the latest stable release (`v1.2.1`).
 
 ### Development & Beta builds
 
@@ -85,7 +85,7 @@ An experimental **Beta** branch (`feat/midi-quantizer`) is actively in developme
 - Configurable noise & string-squeak filter (`MIDI Filter`).
 
 > [!NOTE]
-> The `feat/midi-quantizer` builds are **early experimental betas** and are not recommended for production use yet. The `main` branch and latest stable release (`v1.2.0`) remain the primary production version of LAD.
+> The `feat/midi-quantizer` builds are **early experimental betas** and are not recommended for production use yet. The `main` branch and latest stable release (`v1.2.1`) remain the primary production version of LAD.
 
 - **Beta Source Branch:** [`feat/midi-quantizer`](https://github.com/alvin-wrn/lad/tree/feat/midi-quantizer)
 - **Beta Pre-release:** [`v2.0.0-beta.1` (Pre-release)](https://github.com/alvin-wrn/lad/releases/tag/v2.0.0-beta.1)

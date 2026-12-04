@@ -7,8 +7,8 @@
 
 #define LAD_APP_NAME        "Light Audio Driver (LAD)"
 #define LAD_ASIO_NAME       "Light Audio Driver"
-#define LAD_SHMEM_NAME      L"Local\\RigbyLadSharedMem_v4"
-#define LAD_SHMEM_VERSION   4u
+#define LAD_SHMEM_NAME      L"Local\\RigbyLadSharedMem_v5"
+#define LAD_SHMEM_VERSION   5u
 #define LAD_MAX_DEVICES     32
 #define LAD_MAX_STR         128
 
@@ -98,6 +98,7 @@ typedef struct LadSharedState {
 
     /* Live telemetry */
     volatile int32_t  asio_active;
+    volatile int32_t  mon_active;
     volatile uint32_t actual_sr;
     volatile uint32_t actual_buf;
     volatile float    in_peak;

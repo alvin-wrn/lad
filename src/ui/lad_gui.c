@@ -659,21 +659,47 @@ static bool ortho_wire_hits_rect(int x0, int y0, int x1, int y1, RECT r) {
            seg_hits_rect(x1, my, x1, y1, r);
 }
 
+static bool has_stale_lad_shmem(void) {
+    static const wchar_t* kLegacyNames[] = {
+        L"Local\\RigbyLadSharedMem_v2",
+        L"Local\\RigbyLadSharedMem_v3",
+        L"Local\\RigbyLadSharedMem_v4",
+        L"Local\\RigbyLadSharedMem_beta_v4"
+    };
+    for (int i = 0; i < (int)(sizeof(kLegacyNames) / sizeof(kLegacyNames[0])); ++i) {
+        if (wcscmp(kLegacyNames[i], LAD_SHMEM_NAME) == 0) continue;
+        HANDLE h = OpenFileMappingW(FILE_MAP_READ, FALSE, kLegacyNames[i]);
+        if (h) {
+            CloseHandle(h);
+            return true;
+        }
+    }
+    return false;
+}
+
 static void sync_standalone_engine(LadGuiState* g, bool force_restart) {
     if (!g || !g->is_standalone) return;
-    if (g->shmem->asio_active > 0) {
+    bool stale = has_stale_lad_shmem();
+    if (g->shmem->asio_active > 0 || stale) {
         if (g->mon_eng) {
             lad_wasapi_stop(g->mon_eng);
             g->mon_eng = NULL;
+        }
+        g->shmem->mon_active = 0;
+        if (stale && g->shmem->asio_active <= 0) {
+            snprintf(g->toast, sizeof(g->toast), "Old LAD driver active in Guitar Rig/DAW - restart that app!");
+            g->toast_until = GetTickCount() + 2500;
         }
         return;
     }
     if (force_restart && g->mon_eng) {
         lad_wasapi_stop(g->mon_eng);
         g->mon_eng = NULL;
+        g->shmem->mon_active = 0;
     }
     if (!g->mon_eng) {
         g->mon_eng = lad_wasapi_start(g->shmem, NULL, NULL, 0, g->shmem->sample_rate);
+        g->shmem->mon_active = g->mon_eng ? 1 : 0;
     }
 }
 
@@ -1375,6 +1401,12 @@ static LRESULT CALLBACK lad_wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
                 InvalidateRect(hwnd, NULL, FALSE);
             }
             return 0;
+        case WM_APP + 1:
+            if (g) {
+                sync_standalone_engine(g, false);
+                InvalidateRect(hwnd, NULL, FALSE);
+            }
+            return 0;
         case WM_CHAR:
             if (g && g->edit_mode > 0) {
                 wchar_t ch = (wchar_t)wp;
@@ -1905,6 +1937,7 @@ static LRESULT CALLBACK lad_wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
             if (g) {
                 KillTimer(hwnd, 1);
                 if (g->mon_eng) lad_wasapi_stop(g->mon_eng);
+                if (g->shmem)   g->shmem->mon_active = 0;
                 DeleteObject(g->f_tb);
                 DeleteObject(g->f_bold);
                 DeleteObject(g->f_reg);

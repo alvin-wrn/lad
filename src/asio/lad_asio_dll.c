@@ -153,6 +153,11 @@ static ULONG STDMETHODCALLTYPE lad_Release(void* This) {
     return r;
 }
 
+static void lad_notify_gui_sync(void) {
+    HWND gui = FindWindowW(L"RigbyLadGuiClass", NULL);
+    if (gui) PostMessageW(gui, WM_APP + 1, 0, 0);
+}
+
 static ASIOBool ASIO_METHOD lad_init(void* This, void* sysHandle) {
     LadAsioDriver* d = (LadAsioDriver*)This;
     d->sys_hwnd = (HWND)sysHandle;
@@ -162,6 +167,7 @@ static ASIOBool ASIO_METHOD lad_init(void* This, void* sysHandle) {
             d->sr = (double)(d->shmem->sample_rate > 0 ? d->shmem->sample_rate : 48000);
             d->buf_size = (int32_t)(d->shmem->buffer_samples > 0 ? d->shmem->buffer_samples : 128);
             InterlockedIncrement((volatile LONG*)&d->shmem->asio_active);
+            lad_notify_gui_sync();
         }
     }
     return ASIOTrue;
@@ -341,7 +347,13 @@ static ASIOError ASIO_METHOD lad_start(void* This) {
     d->sample_pos = 0;
     d->dbl_idx = 0;
     d->started = true;
-    if (d->shmem) d->shmem->io_restart_req = false;
+    if (d->shmem) {
+        d->shmem->io_restart_req = false;
+        lad_notify_gui_sync();
+        for (int wait_i = 0; wait_i < 40 && d->shmem->mon_active > 0; ++wait_i) {
+            Sleep(10);
+        }
+    }
     d->engine = lad_wasapi_start(d->shmem, asio_host_bridge_cb, d,
                                  (uint32_t)d->buf_size, (uint32_t)(d->sr + 0.5));
     if (!d->engine) {

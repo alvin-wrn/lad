@@ -100,7 +100,8 @@ static void draw_tb_icon_dib(uint32_t* dib, int W, int H, int dx, int dy) {
     }
 }
 
-static bool extract_res_to_file(int res_id, const wchar_t* out_path) {
+static bool extract_res_to_file(int res_id, const wchar_t* out_path, bool* out_used_fallback) {
+    if (out_used_fallback) *out_used_fallback = false;
     HMODULE hm = GetModuleHandleW(NULL);
     HRSRC hr = FindResourceW(hm, MAKEINTRESOURCEW(res_id), RT_RCDATA);
     if (!hr) return false;
@@ -120,6 +121,7 @@ static bool extract_res_to_file(int res_id, const wchar_t* out_path) {
         if (MoveFileExW(out_path, old_path, MOVEFILE_REPLACE_EXISTING)) {
             MoveFileExW(old_path, NULL, MOVEFILE_DELAY_UNTIL_REBOOT);
             hf = CreateFileW(out_path, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+            if (hf != INVALID_HANDLE_VALUE && out_used_fallback) *out_used_fallback = true;
         }
     }
     if (hf == INVALID_HANDLE_VALUE) return false;
@@ -260,9 +262,10 @@ static void do_install(SetupState* s) {
     swprintf(d64_p, MAX_PATH, L"%ls\\LadAsio64.dll", s->dir);
     swprintf(d32_p, MAX_PATH, L"%ls\\LadAsio32.dll", s->dir);
 
-    if (!extract_res_to_file(201, exe_p) ||
-        !extract_res_to_file(202, d64_p) ||
-        !extract_res_to_file(203, d32_p)) {
+    bool d64_locked = false, d32_locked = false;
+    if (!extract_res_to_file(201, exe_p, NULL) ||
+        !extract_res_to_file(202, d64_p, &d64_locked) ||
+        !extract_res_to_file(203, d32_p, &d32_locked)) {
         s->failed = true;
         swprintf(s->status, 192, L"Failed to extract files. Close lad.exe if it is running.");
         return;
@@ -302,7 +305,15 @@ static void do_install(SetupState* s) {
     s->failed = false;
     s->installed = true;
     if (s->h_edit) EnableWindow(s->h_edit, FALSE);
-    swprintf(s->status, 192, L"Light Audio Driver installed successfully!");
+    if (d64_locked || d32_locked) {
+        swprintf(s->status, 192, L"Updated! Restart Guitar Rig / your DAW to load the new driver.");
+        MessageBoxW(GetActiveWindow(),
+                    L"Light Audio Driver was updated, but an audio application (e.g. Guitar Rig / DAW) still has the previous ASIO driver loaded in memory.\n\nPlease close and reopen that audio application before playing so it loads the new driver cleanly.",
+                    L"Light Audio Driver - Restart Audio App",
+                    MB_OK | MB_ICONWARNING);
+    } else {
+        swprintf(s->status, 192, L"Light Audio Driver installed successfully!");
+    }
 }
 
 static void do_uninstall(SetupState* s) {
