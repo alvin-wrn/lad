@@ -67,10 +67,10 @@ static void init_default_map(LadSharedState* st) {
     }
 
     /* Default wires: Input(0) -> ASIO To Host(1), ASIO From Host(2) -> Output(3) */
-    st->wires[0] = (LadMapWire){ true, 0, 0, 1, 0 };
-    st->wires[1] = (LadMapWire){ true, 0, 1, 1, 1 };
-    st->wires[2] = (LadMapWire){ true, 2, 0, 3, 0 };
-    st->wires[3] = (LadMapWire){ true, 2, 1, 3, 1 };
+    st->wires[0] = (LadMapWire){ true, 0, 0, 1, 0, false };
+    st->wires[1] = (LadMapWire){ true, 0, 1, 1, 1, false };
+    st->wires[2] = (LadMapWire){ true, 2, 0, 3, 0, false };
+    st->wires[3] = (LadMapWire){ true, 2, 1, 3, 1, false };
 }
 
 static void lad_init_defaults(LadSharedState* st) {
@@ -201,6 +201,7 @@ void lad_config_load(LadSharedState* st) {
             else if (strcmp(k, "sp") == 0)  wr->src_pin  = atoi(v);
             else if (strcmp(k, "dst") == 0) wr->dst_node = atoi(v);
             else if (strcmp(k, "dp") == 0)  wr->dst_pin  = atoi(v);
+            else if (strcmp(k, "muted") == 0) wr->muted = (atoi(v) != 0);
         } else {
             if (strcmp(k, "buffer_samples") == 0) {
                 uint32_t b = (uint32_t)atoi(v);
@@ -245,8 +246,8 @@ void lad_config_save(const LadSharedState* st) {
     for (int i = 0; i < LAD_MAP_MAX_WIRES; ++i) {
         const LadMapWire* wr = &st->wires[i];
         if (!wr->used) continue;
-        fprintf(f, "[wire %d]\nsrc=%d\nsp=%d\ndst=%d\ndp=%d\n",
-                i, wr->src_node, wr->src_pin, wr->dst_node, wr->dst_pin);
+        fprintf(f, "[wire %d]\nsrc=%d\nsp=%d\ndst=%d\ndp=%d\nmuted=%d\n",
+                i, wr->src_node, wr->src_pin, wr->dst_node, wr->dst_pin, wr->muted ? 1 : 0);
     }
     fclose(f);
 }

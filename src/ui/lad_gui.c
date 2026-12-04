@@ -602,7 +602,7 @@ static void add_wire(LadGuiState* g, int src_n, int src_p, int dst_n, int dst_p)
     }
     for (int w = 0; w < LAD_MAP_MAX_WIRES; ++w) {
         if (!st->wires[w].used) {
-            st->wires[w] = (LadMapWire){ true, src_n, src_p, dst_n, dst_p };
+            st->wires[w] = (LadMapWire){ true, src_n, src_p, dst_n, dst_p, false };
             st->seq++;
             lad_config_save(st);
             return;
@@ -926,7 +926,9 @@ static void paint_gui(HWND hwnd, LadGuiState* g) {
         RECT dr = g->r_in_pin[wr->dst_node][wr->dst_pin & 1];
         if (sr.right == 0 || dr.right == 0) continue;
         bool hov = (w == g->hov_wire) || g->sel_wires[w];
-        HPEN wp = CreatePen(hov ? PS_SOLID : PS_DASH, hov ? 2 : 1, hov ? COL_MAGENTA_HI : COL_WIRE_DIM);
+        COLORREF wcol = wr->muted ? (hov ? COL_RED : RGB(126, 52, 62)) : (hov ? COL_MAGENTA_HI : COL_WIRE_DIM);
+        int wsty = wr->muted ? PS_DOT : (hov ? PS_SOLID : PS_DASH);
+        HPEN wp = CreatePen(wsty, hov ? 2 : 1, wcol);
         HGDIOBJ op = SelectObject(hdc, wp);
         int x0 = (sr.left + sr.right) / 2, y0 = (sr.top + sr.bottom) / 2;
         int x1 = (dr.left + dr.right) / 2, y1 = (dr.top + dr.bottom) / 2;
@@ -937,6 +939,12 @@ static void paint_gui(HWND hwnd, LadGuiState* g) {
         LineTo(hdc, x1, y1);
         SelectObject(hdc, op);
         DeleteObject(wp);
+        if (wr->muted) {
+            int mx_w = (x0 + x1) / 2;
+            RECT mr = { mx_w - 18, my - 8, mx_w + 18, my + 8 };
+            fill_round(hdc, mr, hov ? COL_RED : RGB(88, 28, 36), 4);
+            draw_txt(hdc, mr, "MUTE", COL_TEXT, g->f_xs, DT_CENTER | DT_VCENTER);
+        }
     }
     if (g->wiring) {
         HPEN wp = CreatePen(PS_SOLID, 2, COL_MAGENTA_HI);
@@ -1011,7 +1019,7 @@ static void paint_gui(HWND hwnd, LadGuiState* g) {
     if (g->ctx_mode > 0) {
         int nsel = count_sel_nodes(g);
         int wsel = count_sel_wires(g);
-        int cnt = (g->ctx_mode == 1) ? 3 : 1;
+        int cnt = (g->ctx_mode == 1) ? 3 : 2;
         int cw = 198, ch = cnt * 28 + 8;
         int cx = g->ctx_x, cy = g->ctx_y;
         if (cx + cw > g->r_map_vp.right - 6)  cx = g->r_map_vp.right - cw - 6;
@@ -1019,6 +1027,7 @@ static void paint_gui(HWND hwnd, LadGuiState* g) {
         g->r_ctx_rect = (RECT){ cx, cy, cx + cw, cy + ch };
         fill_round(hdc, g->r_ctx_rect, COL_CONTROL, 6);
         bool ctx_muted = (g->ctx_mode == 1 && g->ctx_idx >= 0 && g->ctx_idx < LAD_MAP_MAX_NODES && st->nodes[g->ctx_idx].muted);
+        bool w_muted   = (g->ctx_mode == 2 && g->ctx_idx >= 0 && g->ctx_idx < LAD_MAP_MAX_WIRES && st->wires[g->ctx_idx].muted);
         char lbl0[48], lbl1[48], lbl2[48];
         if (g->ctx_mode == 1) {
             if (nsel > 1) {
@@ -1031,14 +1040,21 @@ static void paint_gui(HWND hwnd, LadGuiState* g) {
                 snprintf(lbl2, sizeof(lbl2), "Remove Node");
             }
         } else {
-            snprintf(lbl0, sizeof(lbl0), wsel > 1 ? "Unplug Wires (%d)" : "Unplug Wire", wsel);
-            lbl1[0] = '\0'; lbl2[0] = '\0';
+            if (wsel > 1) {
+                snprintf(lbl0, sizeof(lbl0), "Mute / Unmute (%d)", wsel);
+                snprintf(lbl1, sizeof(lbl1), "Unplug Wires (%d)", wsel);
+            } else {
+                snprintf(lbl0, sizeof(lbl0), "%s", w_muted ? "Unmute Wire" : "Mute Wire");
+                snprintf(lbl1, sizeof(lbl1), "Unplug Wire");
+            }
+            lbl2[0] = '\0';
         }
         const char* items[3] = { lbl0, lbl1, lbl2 };
         for (int i = 0; i < cnt; ++i) {
             RECT ir = { cx + 4, cy + 4 + i * 28, cx + cw - 4, cy + 4 + (i + 1) * 28 };
             bool ihov = PtInRect(&ir, mpt);
-            if (ihov) fill_round(hdc, ir, (i == 2 || g->ctx_mode == 2) ? COL_RED : COL_MAGENTA, 4);
+            bool is_danger = (g->ctx_mode == 1 && i == 2) || (g->ctx_mode == 2 && i == 1);
+            if (ihov) fill_round(hdc, ir, is_danger ? COL_RED : COL_MAGENTA, 4);
             draw_txt(hdc, (RECT){ ir.left + 10, ir.top, ir.right - 10, ir.bottom }, items[i], COL_TEXT, g->f_reg, DT_LEFT | DT_VCENTER);
         }
     } else {
@@ -1046,7 +1062,7 @@ static void paint_gui(HWND hwnd, LadGuiState* g) {
     }
 
     draw_txt(hdc, (RECT){ g->r_map_vp.left + 12, g->r_map_vp.bottom - 22, g->r_map_vp.right - 12, g->r_map_vp.bottom - 4 },
-             "Wheel: Zoom  |  Mid-Drag: Pan  |  Right-Click Node/Wire: Menu / Unplug",
+             "Wheel: Zoom  |  Mid-Drag: Pan  |  Right-Click Node/Wire: Menu (Mute/Unplug)  |  M: Mute Selected",
              COL_MUTED, g->f_xs, DT_RIGHT | DT_VCENTER);
 
     SelectClipRgn(hdc, NULL);
@@ -1368,7 +1384,24 @@ static LRESULT CALLBACK lad_wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
             }
             break;
         case WM_KEYDOWN:
-            if (g && g->edit_mode == 0 && wp == VK_DELETE) {
+            if (g && g->edit_mode == 0 && (wp == 'M' || wp == 'm')) {
+                bool changed = false;
+                for (int w = 0; w < LAD_MAP_MAX_WIRES; ++w) {
+                    if (g->shmem->wires[w].used && g->sel_wires[w]) {
+                        g->shmem->wires[w].muted = !g->shmem->wires[w].muted;
+                        changed = true;
+                    }
+                }
+                if (!changed && g->sel_node >= 0 && g->sel_node < LAD_MAP_MAX_NODES && g->shmem->nodes[g->sel_node].used) {
+                    g->shmem->nodes[g->sel_node].muted = !g->shmem->nodes[g->sel_node].muted;
+                    changed = true;
+                }
+                if (changed) {
+                    g->shmem->seq++;
+                    lad_config_save(g->shmem);
+                    InvalidateRect(hwnd, NULL, FALSE);
+                }
+            } else if (g && g->edit_mode == 0 && wp == VK_DELETE) {
                 bool any_node = false, any_wire = false;
                 for (int i = 0; i < LAD_MAP_MAX_NODES; ++i) {
                     if (g->shmem->nodes[i].used && (g->sel_nodes[i] || i == g->sel_node)) {
@@ -1554,22 +1587,35 @@ static LRESULT CALLBACK lad_wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
                             }
                             sync_standalone_engine(g, true);
                         }
-                    } else if (g->ctx_mode == 2 && row == 0) {
+                    } else if (g->ctx_mode == 2) {
                         int wsel = count_sel_wires(g);
-                        if (wsel > 1) {
-                            for (int w = 0; w < LAD_MAP_MAX_WIRES; ++w) {
-                                if (st->wires[w].used && g->sel_wires[w]) {
-                                    st->wires[w].used = false;
-                                    g->sel_wires[w] = false;
+                        if (row == 0 && g->ctx_idx >= 0 && g->ctx_idx < LAD_MAP_MAX_WIRES && st->wires[g->ctx_idx].used) {
+                            bool new_m = !st->wires[g->ctx_idx].muted;
+                            if (wsel > 1) {
+                                for (int w = 0; w < LAD_MAP_MAX_WIRES; ++w) {
+                                    if (st->wires[w].used && g->sel_wires[w]) st->wires[w].muted = new_m;
                                 }
+                            } else {
+                                st->wires[g->ctx_idx].muted = new_m;
                             }
                             st->seq++;
                             lad_config_save(st);
-                        } else if (g->ctx_idx >= 0 && g->ctx_idx < LAD_MAP_MAX_WIRES) {
-                            st->wires[g->ctx_idx].used = false;
-                            g->sel_wires[g->ctx_idx] = false;
-                            st->seq++;
-                            lad_config_save(st);
+                        } else if (row == 1) {
+                            if (wsel > 1) {
+                                for (int w = 0; w < LAD_MAP_MAX_WIRES; ++w) {
+                                    if (st->wires[w].used && g->sel_wires[w]) {
+                                        st->wires[w].used = false;
+                                        g->sel_wires[w] = false;
+                                    }
+                                }
+                                st->seq++;
+                                lad_config_save(st);
+                            } else if (g->ctx_idx >= 0 && g->ctx_idx < LAD_MAP_MAX_WIRES) {
+                                st->wires[g->ctx_idx].used = false;
+                                g->sel_wires[g->ctx_idx] = false;
+                                st->seq++;
+                                lad_config_save(st);
+                            }
                         }
                     }
                 }

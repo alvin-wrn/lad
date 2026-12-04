@@ -76,6 +76,7 @@ typedef struct LadMapWire {
     int32_t src_pin; /* 0 = L, 1 = R */
     int32_t dst_node;
     int32_t dst_pin; /* 0 = L, 1 = R */
+    bool    muted;
 } LadMapWire;
 
 typedef struct LadSharedState {

@@ -702,7 +702,7 @@ static DWORD WINAPI wasapi_thread_proc(LPVOID param) {
             /* 4) Route Input/Loopback wires -> ASIO To Host */
             for (int w = 0; w < LAD_MAP_MAX_WIRES; ++w) {
                 const LadMapWire* wr = &snap_wires[w];
-                if (!wr->used || wr->src_node < 0 || wr->src_node >= LAD_MAP_MAX_NODES ||
+                if (!wr->used || wr->muted || wr->src_node < 0 || wr->src_node >= LAD_MAP_MAX_NODES ||
                     wr->dst_node < 0 || wr->dst_node >= LAD_MAP_MAX_NODES) continue;
                 const LadMapNode* sn = &snap_nodes[wr->src_node];
                 const LadMapNode* dn = &snap_nodes[wr->dst_node];
@@ -737,7 +737,7 @@ static DWORD WINAPI wasapi_thread_proc(LPVOID param) {
             /* 6) Route Input/Loopback/ASIO_FROM_HOST wires -> Physical Outputs */
             for (int w = 0; w < LAD_MAP_MAX_WIRES; ++w) {
                 const LadMapWire* wr = &snap_wires[w];
-                if (!wr->used || wr->src_node < 0 || wr->src_node >= LAD_MAP_MAX_NODES ||
+                if (!wr->used || wr->muted || wr->src_node < 0 || wr->src_node >= LAD_MAP_MAX_NODES ||
                     wr->dst_node < 0 || wr->dst_node >= LAD_MAP_MAX_NODES) continue;
                 const LadMapNode* sn = &snap_nodes[wr->src_node];
                 const LadMapNode* dn = &snap_nodes[wr->dst_node];

@@ -35,7 +35,7 @@ Designed for musicians, producers, and audio enthusiasts who want greater contro
 
 LAD replaces rigid audio routing configurations with an interactive visual node editor.
 
-Connect audio sources and destinations freely through virtual cables, distribute signals across multiple destinations, and combine multiple signals into a single output.
+Connect audio sources and destinations freely through virtual cables, distribute signals across multiple destinations, combine multiple signals into a single output, and mute/unmute individual cables without silencing the whole input (`Right-Click Wire -> Mute Wire` or press `M`).
 
 Available node types include:
 
@@ -66,7 +66,7 @@ This makes it particularly useful when working with standalone audio application
 - Dry/Wet mixing for pitch processing.
 - Integrated instrument tuning.
 - Direct instrument monitoring.
-- Audio signal mixing and distribution.
+- Audio signal mixing, distribution, and per-wire muting.
 
 ## Download
 
@@ -74,7 +74,7 @@ LAD is completely free and requires no subscription or additional software.
 
 [![Download LAD](https://img.shields.io/badge/Download-LAD%20Installer%20(Stable)-BD0A58?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/alvin-wrn/lad/raw/main/bin/lad-setup.exe)
 
-Alternatively, browse the [bin directory](https://github.com/alvin-wrn/lad/tree/main/bin) or the [Releases page](https://github.com/alvin-wrn/lad/releases) to access the latest stable release (`v1.0.0`).
+Alternatively, browse the [bin directory](https://github.com/alvin-wrn/lad/tree/main/bin) or the [Releases page](https://github.com/alvin-wrn/lad/releases/latest) to access the latest stable release (`v1.1.0`).
 
 ### Development & Beta builds
 
@@ -82,10 +82,9 @@ An experimental **Beta** branch (`feat/midi-quantizer`) is actively in developme
 
 - Real-time polyphonic Audio-to-MIDI quantization (`.mid` export via `MIDI REC` + native 32-bit/64-bit Virtual MIDI port `Light Audio Driver MIDI` via `MIDI LIVE`).
 - Configurable noise & string-squeak filter (`MIDI Filter`).
-- Individual virtual wire muting (`Mute Wire` / key `M`).
 
 > [!NOTE]
-> The `feat/midi-quantizer` builds are **early experimental betas** and are not recommended for production use yet. The `main` branch and `v1.0.0` release remain the primary stable version of LAD.
+> The `feat/midi-quantizer` builds are **early experimental betas** and are not recommended for production use yet. The `main` branch and latest stable release (`v1.1.0`) remain the primary production version of LAD.
 
 - **Beta Source Branch:** [`feat/midi-quantizer`](https://github.com/alvin-wrn/lad/tree/feat/midi-quantizer)
 - **Beta Pre-release:** [`v2.0.0-beta.1` (Pre-release)](https://github.com/alvin-wrn/lad/releases/tag/v2.0.0-beta.1)
