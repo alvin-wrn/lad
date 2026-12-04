@@ -17,6 +17,8 @@ Designed for musicians, producers, and audio enthusiasts who want greater contro
 
 **Your audio. Your routing. Your rules.**
 
+![Light Audio Driver Interface](docs/screenshot-app.png)
+
 ## Features
 
 ### Lightweight by design
@@ -84,6 +86,8 @@ Alternatively, browse the [bin directory](https://github.com/alvin-wrn/lad/tree/
 6. Open LAD's control panel and configure your audio routing.
 
 Both 32-bit and 64-bit ASIO driver implementations are included in the installer.
+
+![Light Audio Driver Installer](docs/screenshot-installer.png)
 
 ## Getting started
 
