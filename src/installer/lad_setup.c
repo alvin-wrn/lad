@@ -111,6 +111,17 @@ static bool extract_res_to_file(int res_id, const wchar_t* out_path) {
     if (!data || sz == 0) return false;
 
     HANDLE hf = CreateFileW(out_path, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (hf == INVALID_HANDLE_VALUE) {
+        /* If a loaded DLL (e.g. LadAsio64.dll) is held open by a DAW during update,
+         * Windows allows renaming the mapped file out of the way and writing the new copy. */
+        wchar_t old_path[MAX_PATH];
+        swprintf(old_path, MAX_PATH, L"%ls.old", out_path);
+        MoveFileExW(old_path, NULL, MOVEFILE_DELAY_UNTIL_REBOOT);
+        if (MoveFileExW(out_path, old_path, MOVEFILE_REPLACE_EXISTING)) {
+            MoveFileExW(old_path, NULL, MOVEFILE_DELAY_UNTIL_REBOOT);
+            hf = CreateFileW(out_path, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+        }
+    }
     if (hf == INVALID_HANDLE_VALUE) return false;
     DWORD written = 0;
     BOOL ok = WriteFile(hf, data, sz, &written, NULL);

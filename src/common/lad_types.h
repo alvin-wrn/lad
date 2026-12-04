@@ -7,7 +7,8 @@
 
 #define LAD_APP_NAME        "Light Audio Driver (LAD)"
 #define LAD_ASIO_NAME       "Light Audio Driver"
-#define LAD_SHMEM_NAME      L"Local\\RigbyLadSharedMem_v2"
+#define LAD_SHMEM_NAME      L"Local\\RigbyLadSharedMem_v3"
+#define LAD_SHMEM_VERSION   3u
 #define LAD_MAX_DEVICES     32
 #define LAD_MAX_STR         128
 
@@ -81,7 +82,8 @@ typedef struct LadMapWire {
 
 typedef struct LadSharedState {
     uint32_t magic;           /* 'LAD2' = 0x3244414C */
-    uint32_t version;         /* 2 */
+    uint32_t version;         /* LAD_SHMEM_VERSION */
+    uint32_t struct_size;     /* sizeof(LadSharedState) ABI guard */
     uint32_t seq;             /* Incremented on parameter/graph changes */
 
     /* Global driver timing */

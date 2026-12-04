@@ -76,7 +76,8 @@ static void init_default_map(LadSharedState* st) {
 static void lad_init_defaults(LadSharedState* st) {
     memset(st, 0, sizeof(*st));
     st->magic          = LAD_SHMEM_MAGIC;
-    st->version        = 2;
+    st->version        = LAD_SHMEM_VERSION;
+    st->struct_size    = (uint32_t)sizeof(LadSharedState);
     st->seq            = 1;
     st->buffer_samples = 128;
     st->sample_rate    = 48000;
@@ -110,7 +111,9 @@ LadSharedState* lad_shmem_open(void** out_handle) {
         if (out_handle) *out_handle = NULL;
         return NULL;
     }
-    if (!existed || st->magic != LAD_SHMEM_MAGIC || st->version != 2) {
+    if (!existed || st->magic != LAD_SHMEM_MAGIC ||
+        st->version != LAD_SHMEM_VERSION ||
+        st->struct_size != (uint32_t)sizeof(LadSharedState)) {
         lad_init_defaults(st);
         lad_config_load(st);
     }
@@ -164,6 +167,7 @@ void lad_config_load(LadSharedState* st) {
             cur_wire = atoi(line + 6);
             cur_node = -1;
             if (cur_wire >= 0 && cur_wire < LAD_MAP_MAX_WIRES) {
+                memset(&st->wires[cur_wire], 0, sizeof(LadMapWire));
                 st->wires[cur_wire].used = true;
             } else cur_wire = -1;
             continue;
